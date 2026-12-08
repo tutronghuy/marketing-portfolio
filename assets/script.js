@@ -341,7 +341,7 @@
    HERO · animated background
    ========================================================= */
 (() => {
-  const hero = document.getElementById('hero');
+const initScene = (hero, startOnView) => {
   if (!hero) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -355,15 +355,25 @@
     [...text].forEach(ch => {
       const s = document.createElement('span');
       s.className = 'char';
-      s.textContent = ch;
+      s.textContent = ch === ' ' ? ' ' : ch;
       s.style.setProperty('--i', i++);
       line.appendChild(s);
     });
   });
-  requestAnimationFrame(() => setTimeout(() => hero.classList.add('is-ready'), 80));
+  if (!startOnView) {
+    requestAnimationFrame(() => setTimeout(() => hero.classList.add('is-ready'), 80));
+  } else {
+    const once = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      hero.classList.add('is-ready');
+      setTimeout(() => hero.classList.add('is-touched'), 12000);
+      once.disconnect();
+    }, { threshold: 0.3 });
+    once.observe(hero);
+  }
 
   /* ---- Canvas particle network ---- */
-  const cv = document.getElementById('heroCanvas');
+  const cv = hero.querySelector('canvas.hero__canvas');
   const ctx = cv.getContext('2d');
   const TEAL = '46,139,135', SAND = '233,201,160', WHITE = '255,255,255';
   let W = 0, H = 0, DPR = 1, parts = [], waves = [];
@@ -492,12 +502,16 @@
 
   /* ---- Click / tap on background → shock-wave ---- */
   hero.addEventListener('pointerdown', e => {
-    if (e.target.closest('a,button,.photo-frame,.float-card,input')) return;
+    if (e.target.closest('a,button,input,textarea,label,form,.ccard,.photo-frame,.float-card')) return;
     const r = hero.getBoundingClientRect();
     waves.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 0, max: Math.max(W, H) * .45 });
     if (waves.length > 5) waves.shift();
     hero.classList.add('is-touched');
     if (reduce) frame();
   });
-  setTimeout(() => hero.classList.add('is-touched'), 12000);
+  if (!startOnView) setTimeout(() => hero.classList.add('is-touched'), 12000);
+};
+
+initScene(document.getElementById('hero'), false);
+initScene(document.getElementById('contact'), true);
 })();
